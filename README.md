@@ -4,7 +4,8 @@
 [![license: MIT-0](https://img.shields.io/badge/license-MIT--0-blue.svg)](LICENSE)
 
 **Full use of a Nomadic D1 from a Victron Cerbo GX, for one specific van:** a Grand Design LVT1 whose 12 V side has
-been upgraded to **2/0 marine cable, a 200 A circuit breaker and two 250 A alternators**. It is a separate copy of
+been upgraded to **2/0 marine cable, two 200 A Mechanical Products Series 17 breakers (175-S2-200-2) and two 250 A
+alternators**. It is a separate copy of
 [cerbo-nomadic-d1](https://github.com/CKOCI13/cerbo-nomadic-d1) (the control edition for stock vans), with higher
 current limits and a new way to boost.
 
@@ -23,16 +24,25 @@ current limits and a new way to boost.
 
 | | Stock edition (cerbo-nomadic-d1) | This version |
 |---|---|---|
-| 12 V cable limit (`lv_current_max`) | 120 A (2 AWG, 150 A fuse) | **175 A** (2/0, 200 A breaker; the highest draw measured on this van) |
-| Buck limit (12 V side) | max 120 A, default 100 A | **max 173 A, default 160 A** |
-| Boost limit (48 V side) | max 23 A, default 20 A | **max 32 A** (about 175 A on the 12 V side at worst) |
+| 12 V cable limit (`lv_current_max`) | 120 A (2 AWG, 150 A fuse) | **180 A** (2/0, 200 A breakers: 90 % of their rating) |
+| Buck limit (12 V side) | max 120 A, default 100 A | **max 178 A (the D1's own maximum), default 160 A** |
+| Boost limit (48 V side) | max 23 A, default 20 A | **max 33 A** (about 180 A on the 12 V side at worst) |
 | Automatic | `limited`: the D1 manual's rules | **`surplus`**: boosts only the spare 12 V power (see below) |
 | Start/stop voltages | fixed in the code | **settings** in `config.ini`, `[automatic]` |
-| 12 V current guard | — | **Off** if the D1 measures more than 175 A on the 12 V side for 2 s |
+| 12 V current guard | — | **Off** if the D1 measures more than 180 A on the 12 V side for 2 s |
 
 Every limit is checked when the driver starts: it refuses to run if a buck or boost limit could push more than
 `lv_current_max` through the 12 V cable (allowing for the D1's ±2 A accuracy). If `config.ini` is missing, the
 built-in values are the stock van's safe ones, never these.
+
+### Why 180 A, and when to lower it
+
+Mechanical Products' Series 17 data sheet: the breaker must hold 100 % of its rating at 25 °C (77 °F) and must trip
+at 135 % within 1 hour. 180 A is 90 % of 200 A, so it holds at 25 °C. But thermal breakers hold less when they are
+hot (MP publishes an ambient temperature correction factor), so in a hot compartment, on a long drive with boost at
+its full 33 A, a breaker may trip below 180 A. A trip is the breaker doing its job, not a danger, but if it happens,
+lower `lv_current_max` (for example to 160; the boost and buck maximums must then come down too, or the driver
+won't start: it says by how much).
 
 ### Surplus boost: why
 
@@ -57,7 +67,7 @@ works as before. Boost is different:
 4. **Driving is recognised by itself:** when the D1 has boosted more than the 12 V solar can ever give
    (`solar_max_watts`, 650 W for a 45 A MPPT) for 10 s with the 12 V side still holding, the alternators must be
    running. The target then drops to **13.2 V** (`surplus_target_driving`), so a Ford smart alternator that lowers
-   its voltage is still used, and boost ramps up to the full 32 A (about 1.7 kW). Back to parked after 60 s below
+   its voltage is still used, and boost ramps up to the full 33 A (about 1.75 kW). Back to parked after 60 s below
    half that power.
 5. **It stops** after 2 minutes with no spare power (`surplus_idle_stop`), or if the 12 V side falls below 12.8 V
    (`surplus_stop_below`), then waits a minute before trying again.
@@ -72,7 +82,7 @@ floor; surplus boost holds it at 13.5–13.7 V and moves about the 8 A that is s
 > stay near 13.6 V and the AGMs should reach Absorption and Float in VictronConnect. Tune `[automatic]` if not.
 >
 > **If the Cerbo stops sending** (restart, update, CAN cable off), the D1 goes back to its own logic at its
-> **factory** limits: up to about 200 A from the 12 V side when boosting, at the edge of the 200 A breaker. Run
+> **factory** limits: up to about 200 A from the 12 V side when boosting, at the edge of the 200 A breakers. Run
 > the Safe Test Plan's hand-back test (step 5g) on this van, and consider asking Nomadic to lower the D1's own
 > boost current limit, which holds with or without a Cerbo.
 
@@ -246,7 +256,7 @@ Before relying on Off, Buck or Boost, do the **"hand-back" test** in the Safe Te
 ## Limiting current to protect fuses and wiring
 
 > [!NOTE]
-> **This version:** `lv_current_max = 175`, `buck_current_limit_max = 173`, `boost_current_limit_max = 32` and
+> **This version:** `lv_current_max = 180`, `buck_current_limit_max = 178`, `boost_current_limit_max = 33` and
 > `automatic = surplus` (see [What this version adds](#what-this-version-adds)). The table and the stock-LVT1
 > example below are from the stock edition.
 

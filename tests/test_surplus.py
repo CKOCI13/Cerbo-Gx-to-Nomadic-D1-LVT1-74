@@ -96,10 +96,10 @@ class DrivingTest(unittest.TestCase):
                                           phase=360.0)
 
     def test_it_ramps_up_to_the_full_limit_with_the_alternator(self):
-        self.assertEqual(max(s[4] or 0 for s in self.samples if s[3] == BOOST), 32)
+        self.assertEqual(max(s[4] or 0 for s in self.samples if s[3] == BOOST), 33)
 
-    def test_the_12_volt_cable_stays_under_175_amps(self):
-        self.assertLessEqual(max(abs(s[2]) for s in self.samples), 175)
+    def test_the_12_volt_cable_stays_under_180_amps(self):
+        self.assertLessEqual(max(abs(s[2]) for s in self.samples), 180)
 
     def test_it_bucks_when_the_engine_is_off_and_the_12_volt_side_drops(self):
         self.assertIn(BUCK, {s[3] for s in self.samples})
@@ -142,21 +142,29 @@ class CableLimitTest(unittest.TestCase):
         self.assertEqual(a.direction, OFF)
 
     def test_limits_over_the_cable_are_refused(self):
-        for key, value in (('buck_current_limit_max', '174'), ('boost_current_limit_max', '33'),
-                           ('lv_current_max', '179')):
+        for key, value in (('buck_current_limit_max', '179'), ('boost_current_limit_max', '34'),
+                           ('lv_current_max', '201')):
             cfg = load_config()
             cfg['control'][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):
                 driver.Controller(cfg, os.path.join(tempfile.mkdtemp(), 's.json'))
 
+    def test_buck_never_above_the_d1s_178_amps(self):
+        cfg = load_config()
+        cfg['control']['lv_current_max'] = '200'
+        cfg['control']['buck_current_limit_max'] = '179'
+        with self.assertRaises(ValueError):
+            driver.Controller(cfg, os.path.join(tempfile.mkdtemp(), 's.json'))
+
     def test_boost_limit_for_the_cable(self):
+        self.assertEqual(driver.boost_limit_for_cable(180), 33)
         self.assertEqual(driver.boost_limit_for_cable(175), 32)
         self.assertEqual(driver.boost_limit_for_cable(120), 21)
 
     def test_the_shipped_config_is_for_upgraded_wiring(self):
         c = load_config()['control']
         self.assertEqual(c.get('automatic'), 'surplus')
-        self.assertEqual(c.getfloat('lv_current_max'), 175)
+        self.assertEqual(c.getfloat('lv_current_max'), 180)
 
 
 class ThresholdsTest(unittest.TestCase):

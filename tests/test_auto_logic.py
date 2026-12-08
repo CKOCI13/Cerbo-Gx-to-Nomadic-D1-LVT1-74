@@ -151,7 +151,7 @@ class ControllerAutomaticTest(unittest.TestCase):
     def test_boost_is_sent_with_the_boost_limit(self):
         f = self.run_for(14.2, 3)
         self.assertEqual(f['direction'], BOOST)
-        self.assertEqual(f['current_limit'], 32)
+        self.assertEqual(f['current_limit'], 33)
         self.assertAlmostEqual(f['voltage_setpoint'], 55.2, delta=0.01)
 
     def test_standby_sends_off(self):
@@ -161,7 +161,7 @@ class ControllerAutomaticTest(unittest.TestCase):
         self.c.update({'buck_current_limit': 60})
         self.assertEqual(self.run_for(12.2, 3)['current_limit'], 60)
         with self.assertRaises(ValueError):
-            self.c.update({'buck_current_limit': 174})   # config maximum for 175 A cable is 173
+            self.c.update({'buck_current_limit': 179})   # config maximum: the D1's 178 A
 
     def test_reversing_still_passes_through_off(self):
         self.run_for(12.2, 3)                                # buck
@@ -224,8 +224,8 @@ class ClosedLoopTest(unittest.TestCase):
         cls.hands_off = closed_loop('hands_off')
 
     def test_the_cerbo_keeps_the_12_volt_cable_within_its_limit(self):
-        # Buck limit 160 A; boost limit 32 A on the 48 V side is at most about 175 A on the 12 V side.
-        self.assertLessEqual(max(abs(s[2]) for s in self.limited), 175)
+        # Buck limit 160 A; boost limit 33 A on the 48 V side is at most about 180 A on the 12 V side.
+        self.assertLessEqual(max(abs(s[2]) for s in self.limited), 180)
 
     def test_left_alone_the_d1_draws_far_more_than_a_150_amp_fuse(self):
         # Why the LVT1 needs this: the D1's own logic at its factory limits.

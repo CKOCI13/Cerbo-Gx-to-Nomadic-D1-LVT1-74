@@ -493,9 +493,10 @@ class Controller:
                 raise ValueError('config: %s_max must be 0..%d' % (field, nc.CURRENT_LIMIT_MAX))
         # Every current limit must keep the 12 V cable within lv_current_max (D1 accuracy ±2 A).
         self.lv_current_max = c.getfloat('lv_current_max')
-        if not 0 < self.lv_current_max <= 178:
-            raise ValueError('config: lv_current_max must be above 0 and at most 178 A (the D1 maximum)')
-        buck_cap = int(self.lv_current_max) - 2
+        if not 0 < self.lv_current_max <= 200:
+            raise ValueError('config: lv_current_max must be above 0 and at most 200 A')
+        # Buck can't go above the D1's own 178 A however big the cable; boost can draw more.
+        buck_cap = min(int(self.lv_current_max) - 2, 178)
         boost_cap = boost_limit_for_cable(self.lv_current_max)
         if self.limits['buck_current_limit'][1] > buck_cap:
             raise ValueError('config: buck_current_limit_max %d is over %d A, the most that keeps the '

@@ -60,7 +60,7 @@ class ControllerTest(unittest.TestCase):
         f = nc.decode_ctrl(self.c.frame())
         self.assertEqual(f['direction'], 2)
         self.assertTrue(near(f['voltage_setpoint'], 55.2))
-        self.assertEqual(f['current_limit'], 32)
+        self.assertEqual(f['current_limit'], 33)
 
     def test_reversing_always_passes_through_off(self):
         self.c.update({'direction': 1})
@@ -87,7 +87,7 @@ class ControllerTest(unittest.TestCase):
     def test_refuses_values_outside_the_limits(self):
         bad_changes = [
             {'buck_voltage': 13.6}, {'buck_voltage': 9.9}, {'boost_voltage': 57.9},
-            {'boost_voltage': 41.9}, {'buck_current_limit': 174}, {'boost_current_limit': 33},
+            {'boost_voltage': 41.9}, {'buck_current_limit': 179}, {'boost_current_limit': 34},
             {'boost_current_limit': 10.5}, {'precharge_voltage': 60}, {'direction': 3},
             {'direction': -2}, {'direction': '1'}, {'precharge': 2}, {'buck_voltage': 'abc'},
             {'buck_voltage': float('nan')}, {'current_limit': 10}, {},

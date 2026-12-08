@@ -7,11 +7,12 @@ What changed in each version of the driver (`VERSION` in `dbus-nomadic-dcdc/dbus
 First version of the copy for an LVT1 with **2/0 cable, a 200 A breaker and two 250 A alternators**, made from
 cerbo-nomadic-d1 v1.7.0. Not for stock vans.
 
-- **12 V cable limit** `lv_current_max` (175 A here; 120 A built in). The driver refuses to start if a buck limit
-  above `lv_current_max - 2`, or a boost limit above `lv_current_max × 0.92 × 12.3 / 58 - 2`, is configured; and
-  in Automatic it switches the D1 Off (boost paused) if the D1 measures more than `lv_current_max` on the 12 V side
-  for 2 s.
-- **Higher limits:** buck max 173 A (default 160 A), boost max 32 A on the 48 V side (default 32 A).
+- **12 V cable limit** `lv_current_max` (180 A here, at most 200 A; 120 A built in). The driver refuses to start
+  if a buck limit above `lv_current_max - 2` (and never above the D1's 178 A), or a boost limit above
+  `lv_current_max × 0.92 × 12.3 / 58 - 2`, is configured; and in Automatic it switches the D1 Off (boost paused)
+  if the D1 measures more than `lv_current_max` on the 12 V side for 2 s.
+- **Higher limits:** buck max 178 A (default 160 A), boost max 33 A on the 48 V side (default 33 A), for two
+  200 A Mechanical Products Series 17 breakers (180 A = 90 %).
 - **`automatic = surplus`** (new default): boost only the spare 12 V power. Starts once the 12 V side holds
   14.0 V, then adjusts the boost current limit about once a second to hold the 12 V side at 13.6 V (13.2 V when
   driving, recognised from the power boosted). Stops after 2 min with no spare power or below 12.8 V. Fixes the

@@ -206,10 +206,10 @@ class ManualTest(unittest.TestCase):
         self.assertLessEqual(c.getfloat('boost_voltage_max'), 57.8)
         self.assertLessEqual(c.getint('buck_current_limit_max'), 178)
         self.assertLessEqual(c.getint('boost_current_limit_max'), 57)
-        # Upgraded LVT1 (2/0 cable, 200 A breaker): at most lv_current_max = 175 A on the 12 V cable
-        # either way, allowing the D1's ±2 A accuracy, and below the 200 A breaker
+        # Upgraded LVT1 (2/0 cable, 200 A breakers): at most lv_current_max = 180 A on the 12 V cable
+        # either way, allowing the D1's ±2 A accuracy, and below the 200 A breakers
         cap = c.getfloat('lv_current_max')
-        self.assertLessEqual(cap, 175)
+        self.assertLessEqual(cap, 180)
         self.assertLessEqual(c.getint('buck_current_limit_max') + 2, cap)
         worst_12v = (c.getint('boost_current_limit_max') + 2) * 58.0 / (12.3 * 0.92)
         self.assertLessEqual(worst_12v, cap + 1)

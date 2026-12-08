@@ -79,7 +79,7 @@ class WebApiTest(unittest.TestCase):
         self.assertTrue(st['online'])
         self.assertEqual(st['temperature_unit'], 'F')   # no D-Bus here: Fahrenheit
         self.assertEqual(st['alarms'][0], 'CAN loss')   # most serious first
-        self.assertEqual(st['control']['limits']['boost_current_limit'], [0, 32])
+        self.assertEqual(st['control']['limits']['boost_current_limit'], [0, 33])
 
     def test_control_is_validated(self):
         # Other web sites can't post here: a JSON content type is required
