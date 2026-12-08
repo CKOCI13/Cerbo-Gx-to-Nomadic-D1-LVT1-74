@@ -1,0 +1,24 @@
+# Runs the test suite on GitHub's computers every time something is pushed or proposed,
+# so anyone can see at a glance (the badge in README.md) that the code still works.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    # Pinned: Python 3.9 is not available on newer Ubuntu images (ubuntu-latest moved to 26.04).
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Venus OS ships Python 3; the driver sticks to the standard library and avoids newer syntax.
+        python-version: ["3.9", "3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run the tests
+        run: python -m unittest discover -s tests -v
