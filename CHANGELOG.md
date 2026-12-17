@@ -23,6 +23,9 @@ cerbo-nomadic-d1 v1.7.0. Not for stock vans.
 - Pretend D1 (`--simulate` and tests): optional 12 V solar charger.
 - New tests: `tests/test_surplus.py` (surplus boost parked and driving, the cable limit, thresholds).
 - Built-in values (no config.ini) stay the stock van's safe ones: buck max 118 A, boost max 21 A, cable 120 A.
+- Docs: the installation guide and safe test plan (HTML and PDF) describe this version: the upgraded-wiring
+  warning, `automatic = surplus`, `lv_current_max = 180`, 178 A / 33 A limits, a new stage 7 (surplus boost, then
+  the limits raised in steps while watching the breaker temperature), and this repository's release link.
 
 ## 1.7.0 (2026-11-09)
 

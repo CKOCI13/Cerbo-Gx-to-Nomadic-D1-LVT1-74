@@ -173,8 +173,8 @@ You can see the driver working without a Cerbo or a converter. It includes a **p
 You need [Python 3](https://www.python.org/downloads/) installed.
 
 ```bash
-git clone https://github.com/CKOCI13/cerbo-nomadic-d1.git
-cd cerbo-nomadic-d1
+git clone https://github.com/CKOCI13/Cerbo-Gx-to-Nomadic-D1-LVT1-74.git
+cd Cerbo-Gx-to-Nomadic-D1-LVT1-74
 python dbus-nomadic-dcdc/dbus-nomadic-dcdc.py --simulate --no-dbus
 ```
 
@@ -208,7 +208,7 @@ Venus OS has a built-in way to install add-ons from a USB stick or microSD card.
 This project's hook installs the driver as a service, so you don't need SSH, a root password or the Superuser
 access level.
 
-1. **Get the file.** Download **`venus-data-nomadic-d1.tar.gz`** from the [latest release](https://github.com/CKOCI13/cerbo-nomadic-d1/releases/latest). It has the standard settings,
+1. **Get the file.** Download **`venus-data-nomadic-d1.tar.gz`** from the [latest release](https://github.com/CKOCI13/Cerbo-Gx-to-Nomadic-D1-LVT1-74/releases/latest). It has the standard settings,
    including `interface = auto`, so the driver finds the D1's CAN port by itself on any Cerbo.
    (On a Mac, download with Chrome or Firefox: Safari can unpack it into a `.tar` file, which the Cerbo ignores.)
 2. **Copy it** to the top folder of a USB stick or SD card (FAT32 is the safe choice), not inside another folder.
@@ -373,7 +373,7 @@ The **[developer guide](docs/developer-guide.md)** explains the design in detail
 ## What's in this repository
 
 ```
-cerbo-nomadic-d1/
+Cerbo-Gx-to-Nomadic-D1-LVT1-74/
 ├── README.md                 ← you are here
 ├── Cerbo Setup.bat           ← Windows helper: copies, tests and installs the driver on the Cerbo
 ├── make-usb-installer.sh     ← Mac/Linux: makes venus-data-nomadic-d1.tar.gz for a USB-stick install

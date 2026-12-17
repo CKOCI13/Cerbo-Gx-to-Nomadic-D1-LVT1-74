@@ -6,16 +6,16 @@
 <link rel="stylesheet" href="print.css">
 </head>
 <body>
-<div class="kicker">Safe test plan · control edition v1.4</div>
+<div class="kicker">Safe test plan · upgraded-wiring version v2.0.0 (LVT1-74)</div>
 <h1>Testing the D1 on the Cerbo,<br>one safe step at a time</h1>
 <div class="rule"></div>
 <p>Each stage only adds a little risk, and only after the stage before it has passed. Stages 1–4 can't change what the D1 does at all,
 because the Cerbo sends it nothing. Stop at the first thing that looks wrong.</p>
 
-<div class="panel blue"><b>Two kinds of Automatic.</b> The shipped <code>config.ini</code> has <code>automatic = limited</code>: in Automatic the
-Cerbo chooses buck, boost or standby itself, by the D1 manual's rules, and sends your current limits with it. That is what owners use every day.
-For stages 3–5, set <code>automatic = hands_off</code> instead: then Automatic sends nothing and the D1 runs on its own logic, exactly as without
-a Cerbo. Stage 6 switches to <code>limited</code> and tests it.</div>
+<div class="panel red"><b>Only for an LVT1 with upgraded 12 V wiring</b> (2/0 cable, two 200 A MP Series 17 breakers, two 250 A alternators). The final limits let 180 A through the 12 V cable.</div>
+<div class="panel blue"><b>Three kinds of Automatic.</b> The shipped <code>config.ini</code> has <code>automatic = surplus</code>: the Cerbo bucks when the 12 V side is low and boosts only spare 12 V power. That is what you'll use every day.
+<code>limited</code> follows the D1 manual's own buck / boost rules with your limits. <code>hands_off</code> sends nothing, so the D1 runs on its own logic, exactly as without
+a Cerbo. Stages 3–5 use <code>hands_off</code>, stage 6 tests <code>limited</code>, stage 7 tests <code>surplus</code>.</div>
 
 
 <div class="cols">
@@ -41,7 +41,8 @@ a Cerbo. Stage 6 switches to <code>limited</code> and tests it.</div>
   <tr><td>4</td><td>Installed in Automatic (hands off)</td><td>None: the Cerbo sends nothing, and the D1 works as before</td></tr>
   <tr><td>5</td><td>First commands with guard rails</td><td>Low: small limits, 5-minute timer, KL15 switch in hand</td></tr>
   <tr><td>6</td><td>Automatic with limits</td><td>Low: small limits, KL15 switch in hand</td></tr>
-  <tr><td>7</td><td>Normal use</td><td>Only after stages 5 and 6 pass</td></tr>
+  <tr><td>7</td><td>Automatic surplus, then the full limits</td><td>Low, then medium: limits raised in steps while you watch the breaker temperature</td></tr>
+  <tr><td>8</td><td>Normal use</td><td>Only after stages 5–7 pass</td></tr>
 </table>
 
 <h2 class="page"><span class="num">1</span>Simulation: no converter at all</h2>
@@ -125,11 +126,25 @@ It waits 2 seconds before each change, and it sends your limits every 10 ms. Kee
 
 <p>Stop at once, as in stage 5, if anything goes wrong.</p>
 
-<h2><span class="num">7</span>Normal use</h2>
+<h2 class="page"><span class="num">7</span>Automatic surplus (this version's default)</h2>
+<p>Prepare: choose <b>1</b>, set <code>automatic = surplus</code>, keep the small test limits (20 A buck, 10 A boost) and <code>lv_current_max = 180</code>, save, then choose <b>4</b>.
+Choose <b>Automatic</b>. The web page shows "Automatic, surplus boost", the boost current the Cerbo is sending, and the cable limit. Keep the clamp meter on the 12 V cable and an eye on the dash breaker-temperature probe.</p>
+<table class="check">
+  <tr><th style="width:5%">#</th><th style="width:22%">Do</th><th>Expect</th><th style="width:18%">What you saw</th><th style="width:6%">OK</th></tr>
+  <tr><td>7a</td><td>Engine off, no sun, 12 V side 12.5–13.5 V</td><td>Standby. No boost at all, however long you wait</td><td></td><td></td></tr>
+  <tr><td>7b</td><td>Engine off, loads on until the 12 V side is below 12.5 V</td><td>Buck, as in 6b</td><td></td><td></td></tr>
+  <tr><td>7c</td><td>Engine off, sun on the 12 V solar</td><td>Nothing until the chassis batteries are full and the 12 V side holds 14.0 V. Then Boost, with a small, slowly rising current that holds the 12 V side near 13.6 V. Both DROKs never show current leaving the chassis batteries for more than a moment. No on/off loop every minute</td><td></td><td></td></tr>
+  <tr><td>7d</td><td>Cloud or sun gone</td><td>Boost current falls to 0 A, then Standby after about 2 minutes. Standby at once if the 12 V side drops below 12.8 V</td><td></td><td></td></tr>
+  <tr><td>7e</td><td>Start the engine and drive</td><td>Boost ramps up to the 10 A test limit (12 V cable ≤ about 50 A). Once it boosts more than 650 W, the web page's reason says "driving" and the target is 13.2 V</td><td></td><td></td></tr>
+  <tr><td>7f</td><td>Stop the engine</td><td>Boost falls back within seconds; the chassis batteries aren't pulled below 12.8 V</td><td></td><td></td></tr>
+</table>
+<p>Then raise the test limits in steps (for example 15 A, then 25 A, then 33 A boost), driving 20–30 minutes at each step. At each step note the 12 V cable current, the breaker temperature on the dash probe, and whether a breaker trips. If the breakers run hot or trip, lower <code>lv_current_max</code> (for example to 160) and the boost limit with it.</p>
+
+<h2><span class="num">8</span>Normal use</h2>
 <table class="check"><tr><th>Check</th><th>OK</th></tr>
-  <tr><td>Set <code>test_timer = 0</code>, and set the current limits to what your wiring, fuses, batteries and the D1's label allow (option 1, then 4). Stock LVT1 (2 AWG, 150 A fuse): <code>buck_current_limit_max = 120</code>, <code>boost_current_limit_max = 23</code></td><td></td></tr>
+  <tr><td>Set <code>test_timer = 0</code>, and set the current limits to what your wiring, fuses, batteries and the D1's label allow (option 1, then 4). Upgraded LVT1 (this version): <code>lv_current_max = 180</code>, <code>buck_current_limit_max = 178</code>, <code>boost_current_limit_max = 33</code>, or lower if stage 7 showed hot breakers</td><td></td></tr>
   <tr><td>Put <code>boost_voltage</code> back to your 48 V battery's charge voltage</td><td></td></tr>
-  <tr><td>Keep <code>automatic = limited</code> and <code>startup = auto</code>, so the Cerbo is in Automatic with limits after every restart</td><td></td></tr>
+  <tr><td>Keep <code>automatic = surplus</code> and <code>startup = auto</code>, so the Cerbo is in Automatic (surplus) after every restart</td><td></td></tr>
   <tr><td>Remember what you saw in 5g: while the Cerbo restarts or updates, the D1 may run on its own logic at its factory limits</td><td></td></tr>
   <tr><td>Send Nomadic what you saw in 5g, and which way the current sign went in 5c</td><td></td></tr>
 </table>
