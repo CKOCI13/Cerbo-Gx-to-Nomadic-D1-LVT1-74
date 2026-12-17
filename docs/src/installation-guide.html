@@ -8,12 +8,13 @@
 <body>
 
 <!-- ======================================================================= cover -->
-<div class="kicker">Installation guide · control edition v1.3</div>
+<div class="kicker">Installation guide · upgraded-wiring version v2.0.0 (LVT1-74)</div>
 <h1>Nomadic D1 DC-DC converter<br>on your Victron Cerbo GX</h1>
 <div class="rule"></div>
 <p>Make the cable, set up the Cerbo, and install the driver. When you're done, the D1's readings and controls appear on
 the Cerbo screen, in the VRM app and on a web page.</p>
-<div class="panel amber"><b>This is the control edition, for advanced users.</b> It can command the D1. If you only want to see
+<div class="panel red"><b>Only for an LVT1 with upgraded 12 V wiring:</b> 2/0 cable, two 200 A Mechanical Products Series 17 breakers (175-S2-200-2) and two 250 A alternators. It lets 180 A through the 12 V cable. A stock LVT1 (2 AWG, 150 A fuse) must use the stock control edition instead (<code>github.com/CKOCI13/cerbo-nomadic-d1</code>).</div>
+<div class="panel amber"><b>This is a control version, for advanced users.</b> It can command the D1. If you only want to see
 what the D1 is doing, use the monitor-only edition instead (<code>github.com/CKOCI13/cerbo-nomadic-d1-monitor</code>), which never sends the D1 anything.</div>
 
 <img src="../images/cerbo-readings.png" style="width:64%">
@@ -22,11 +23,11 @@ what the D1 is doing, use the monitor-only edition instead (<code>github.com/CKO
 <div class="cols">
   <div class="panel green"><h3>You'll be able to</h3><ul>
     <li>See LV/HV voltage and current, temperature (°F or °C, as set on the Cerbo), status and alarms</li>
-    <li>Run the D1 in Automatic within your current limits, or choose Off, Buck (48 V to 12 V) or Boost (12 V to 48 V) by hand</li>
+    <li>Run the D1 in Automatic (surplus boost) within a 180 A cable limit, or choose Off, Buck (48 V to 12 V) or Boost (12 V to 48 V) by hand</li>
     <li>Change the voltage targets and current limits</li></ul></div>
   <div class="panel blue"><h3>Good to know</h3><ul>
     <li>It takes about 1 hour, including making the cable</li>
-    <li>In Automatic (the default) the Cerbo makes the D1's own buck / boost / standby choices and keeps it within your current limits. Nobody has to choose Buck or Boost</li>
+    <li>In Automatic (the default, <code>surplus</code>) the Cerbo bucks when the 12 V side is low and boosts only spare 12 V power (solar, or the alternators while driving), so the chassis batteries aren't drained. Nobody has to choose Buck or Boost</li>
     <li>You don't need to type any commands. The <b>Cerbo Setup</b> helper does it for you</li></ul></div>
 </div>
 
@@ -147,7 +148,7 @@ pin 8 CAN-L) and the <i>D1 Bidirectional DC-DC Converter Manual</i>, Rev D.</p>
 <h2><span class="num">4</span>Connect everything</h2>
 <div class="step"><div class="id">4a</div><div>Plug the cable's RJ45 plug into the CAN port you chose in 3c, with the VE.Can terminator in the port's other socket (as in step 2h).</div></div>
 <div class="step"><div class="id">4b</div><div>Plug the D1's signal plug back in and switch its 12 V supply (KL30/KL15) back on.</div></div>
-<div class="panel green" style="margin-top:8pt">Nothing changes for the D1 yet. The Cerbo only listens until you finish Step 5. After installing, it starts in <b>Automatic with limits</b>: it makes the D1's own buck / boost / standby choices and sends your current limits. To install it so that it only watches, set <code>automatic = hands_off</code> in step 5d (the Safe Test Plan does this for its first stages).</div>
+<div class="panel green" style="margin-top:8pt">Nothing changes for the D1 yet. The Cerbo only listens until you finish Step 5. After installing, it starts in <b>Automatic (surplus)</b>: it bucks when the 12 V side is low, boosts only spare 12 V power, and sends your current limits. To install it so that it only watches, set <code>automatic = hands_off</code> in step 5d (the Safe Test Plan does this for its first stages).</div>
 
 <!-- ======================================================================= 5 -->
 <h2 class="page"><span class="num">5</span>Install the driver with Cerbo Setup</h2>
@@ -193,10 +194,12 @@ profile to "CAN-bus BMS LV (500 kbit/s)" and run this again.</pre>
   <table><tr><th>Line</th><th>What to put</th></tr>
   <tr><td><code>interface = auto</code></td><td>Leave as auto: the driver finds the D1's CAN port by itself</td></tr>
   <tr><td><code>startup = auto</code></td><td>Leave as auto: after every Cerbo restart it's in Automatic</td></tr>
-  <tr><td><code>automatic = limited</code></td><td>Leave as limited: in Automatic the Cerbo makes the D1's own buck / boost choices and keeps it within your current limits. (<code>hands_off</code>: Automatic sends nothing)</td></tr>
+  <tr><td><code>automatic = surplus</code></td><td>Leave as surplus: in Automatic the Cerbo bucks below 12.5 V and boosts only spare 12 V power, holding the 12 V side at 13.6 V parked (13.2 V driving). (<code>limited</code>: the D1 manual's own buck / boost rules with your limits; <code>hands_off</code>: Automatic sends nothing)</td></tr>
+  <tr><td><code>lv_current_max = 180</code></td><td>Most current the 12 V cable may carry, in amps (at most 200). The driver won't start if a limit could exceed it, and switches the D1 Off if it measures more for 2 s. If the breakers trip or run hot on long drives, lower it (for example to 160)</td></tr>
+  <tr><td><code>[automatic]</code> lines</td><td>The voltages Automatic uses (buck_below, surplus_target and so on). The defaults are a good start; the driver refuses values that would make buck and boost fight</td></tr>
   <tr><td><code>boost_voltage = 55.2</code></td><td>The 48 V target used when you choose Boost. Set it to your 48 V battery's charge voltage</td></tr>
   <tr><td><code>buck_voltage = 13.5</code></td><td>The 12 V target used when you choose Buck. 13.5 V charges the chassis batteries properly (it's also the D1's maximum)</td></tr>
-  <tr><td><code>buck_current_limit</code>, <code>boost_current_limit</code></td><td>The output current used for Buck (D1 max 178 A) and Boost (D1 max 57 A). Keep them within your wiring and fuses. <b>Boost is counted on the 48 V side.</b> The 12 V cable then carries up to about 5 times as many amps. For example, 30 A of boost can mean about 154 A on the 12 V cable. See <i>Limiting current</i> in README.md. The maximums are preset for a stock LVT1 (2 AWG, 150 A fuse): 120 A buck, 23 A boost</td></tr>
+  <tr><td><code>buck_current_limit</code>, <code>boost_current_limit</code></td><td>The output current used for Buck (D1 max 178 A) and Boost (D1 max 57 A). Keep them within your wiring and fuses. <b>Boost is counted on the 48 V side.</b> The 12 V cable then carries up to about 5 times as many amps. For example, 33 A of boost can mean about 170–180 A on the 12 V cable. See <i>Limiting current</i> in README.md. The maximums are preset for the upgraded wiring and a 180 A cable limit: 178 A buck, 33 A boost</td></tr>
   <tr><td><code>..._min</code> / <code>..._max</code> lines</td><td>Safety limits. They're preset to the D1 manual's ranges; tighten them if your batteries, cables or fuses need it</td></tr>
   <tr><td><code>custom_name = DC-DC D1</code></td><td>The name shown on the Cerbo and in VRM</td></tr>
   <tr><td><code>password =</code></td><td>Optional: a password to unlock the web page's buttons (without one the page is view-only)</td></tr></table>Nobody can set a value outside the limits, whether from the Cerbo screen, VRM or the web page.</div></div>
@@ -208,12 +211,12 @@ Alarms: none
 Software 1.2.3  Hardware 5</pre>
 <div class="step"><div class="id">5f</div><div><b>Type <code>4</code>: install.</b> After about 10 seconds you should see:</div></div>
 <pre>/service/dbus-nomadic-dcdc: up (pid 1834) 6 seconds
-... INFO: Nomadic DC-DC driver 1.7.0 starting on auto
+... INFO: Nomadic DC-DC driver 2.0.0 starting on auto
 ... INFO: Converter online on can1</pre>
-<p><b>Done!</b> It now starts by itself after every reboot and firmware update, in Automatic with limits.</p>
+<p><b>Done!</b> It now starts by itself after every reboot and firmware update, in Automatic (surplus).</p>
 <h3>No network to the Cerbo? Install from a USB stick instead</h3>
 <p>Venus OS can install add-ons from a USB stick or microSD card by itself, with no SSH or password. Do this instead of 5c–5f:</p>
-<div class="step"><div class="id">U1</div><div><b>Get the file.</b> Download <code>venus-data-nomadic-d1.tar.gz</code> from the latest release (<a href="https://github.com/CKOCI13/cerbo-nomadic-d1/releases/latest">https://github.com/CKOCI13/cerbo-nomadic-d1/releases/latest</a>). It has the standard settings, with <code>interface = auto</code>, so there's nothing to edit. To change settings first, edit config.ini (Cerbo Setup option <code>1</code>) and type <code>U</code> to make your own copy of the file. On a Mac, download it with Chrome or Firefox: Safari can unpack it into a <code>.tar</code> file, which the Cerbo ignores.</div></div>
+<div class="step"><div class="id">U1</div><div><b>Get the file.</b> Download <code>venus-data-nomadic-d1.tar.gz</code> from the latest release (<a href="https://github.com/CKOCI13/Cerbo-Gx-to-Nomadic-D1-LVT1-74/releases/latest">https://github.com/CKOCI13/Cerbo-Gx-to-Nomadic-D1-LVT1-74/releases/latest</a>). It has the standard settings, with <code>interface = auto</code>, so there's nothing to edit. To change settings first, edit config.ini (Cerbo Setup option <code>1</code>) and type <code>U</code> to make your own copy of the file. On a Mac, download it with Chrome or Firefox: Safari can unpack it into a <code>.tar</code> file, which the Cerbo ignores.</div></div>
 <div class="step"><div class="id">U2</div><div>Copy it to the <b>top folder</b> of a USB stick or SD card (FAT32), not inside another folder. Put only <b>one</b> <code>venus-data</code> file on the stick. If your browser saved it as <code>venus-data-nomadic-d1 (1).tar.gz</code>, rename it back to <code>venus-data-nomadic-d1.tar.gz</code>: the Cerbo skips names with spaces.</div></div>
 <div class="step"><div class="id">U3</div><div>Put the stick in the Cerbo and restart it (<b>Settings › General › Reboot</b>, or switch it off and on).
   The Cerbo unpacks the file and installs the driver while it starts, in Automatic.</div></div>
@@ -230,12 +233,12 @@ Software 1.2.3  Hardware 5</pre>
 <img src="../images/cerbo-readings.png" style="width:66%">
 <p class="caption"><b>DC-DC D1</b>: live readings, the alarm and status, and the Direction dropdown.</p>
 <img src="../images/cerbo-settings.png" style="width:66%">
-<p class="caption"><b>DC-DC D1 settings</b>: tap − / + to change a value. It's used whenever the Cerbo is in control (Automatic with limits, Buck or Boost).</p>
+<p class="caption"><b>DC-DC D1 settings</b>: tap − / + to change a value. It's used whenever the Cerbo is in control (Automatic, Buck or Boost).</p>
 
 <h3>Direction: who's in charge</h3>
 <table>
   <tr><th style="width:24%">Choice</th><th>What happens</th></tr>
-  <tr><td><b>Automatic</b> (default)</td><td>The Cerbo makes the same choice the D1 would make by itself, and sends your current limits with it. It bucks (charges the 12 V side from 48 V, to about 13.4 V) when the 12 V side drops below 12.5 V, as long as the 48 V side is 41–58 V. It boosts (pushes 12 V energy up to 48 V) when the 12 V side is 13.5–16 V, until it falls below 12.3 V. Between 12.5 and 13.5 V it waits in Standby. Each change waits 2 seconds, and boost pauses for a minute after the 12 V side sags. The web page shows what it chose and why. (With <code>automatic = hands_off</code> the Cerbo sends nothing and the D1 decides alone, at its factory limits.)</td></tr>
+  <tr><td><b>Automatic</b> (default)</td><td><b>With <code>automatic = surplus</code> (this version's default):</b> it bucks below 12.5 V to about 13.4 V, as below. It starts boosting once the 12 V side holds 14.0 V (the chassis batteries are full and something is giving spare power), then raises or lowers the boost current about once a second to keep the 12 V side at 13.6 V parked, or 13.2 V when it sees more power than the solar can give (driving). It stops after 2 minutes with no spare power, or below 12.8 V, and never boosts from the chassis batteries. The cable limit (180 A) is checked all the time. <b>With <code>limited</code>:</b> the Cerbo makes the same choice the D1 would make by itself, and sends your current limits with it. It bucks (charges the 12 V side from 48 V, to about 13.4 V) when the 12 V side drops below 12.5 V, as long as the 48 V side is 41–58 V. It boosts (pushes 12 V energy up to 48 V) when the 12 V side is 13.5–16 V, until it falls below 12.3 V. Between 12.5 and 13.5 V it waits in Standby. Each change waits 2 seconds, and boost pauses for a minute after the 12 V side sags. The web page shows what it chose and why. (With <code>automatic = hands_off</code> the Cerbo sends nothing and the D1 decides alone, at its factory limits.)</td></tr>
   <tr><td><b>Buck 48V to 12V</b></td><td>The Cerbo makes the D1 charge the 12 V side, at <b>Buck voltage</b> (13.5 V) and up to <b>Buck current limit</b>. In Automatic the Cerbo uses about 13.4 V, the D1's own buck target.</td></tr>
   <tr><td><b>Boost 12V to 48V</b></td><td>The Cerbo makes the D1 push energy to the 48 V side, at <b>Boost voltage</b> and up to <b>Boost current limit</b>.</td></tr>
   <tr><td><b>Off</b></td><td>The Cerbo tells the D1 not to convert.</td></tr>
@@ -260,7 +263,7 @@ a choice for the Brief page's centre circle (Settings › General › Display &a
 
 <div class="panel red"><b>Limiting current to protect fuses and cables.</b> The Cerbo's current limits (in Automatic, Buck or Boost) keep the D1 below what a
 fuse or cable can take, but only while the Cerbo keeps sending its command every 10 ms. The commands stop while the Cerbo restarts or updates, if the
-driver stops, or if the CAN cable comes loose. Nobody knows yet what the D1 does then. It may go back to full current (up to 178 A into the 12 V side).
+driver stops, or if the CAN cable comes loose. Nobody knows yet what the D1 does then. It may go back to full current (up to 178 A into the 12 V side, about 200 A out of it boosting). Your 2/0 cable and 200 A breakers are sized for that.
 So: never fit a bigger fuse than the cable is rated for. Size the fuses and cables for the D1's maximum, or ask Nomadic to lower its own limit.
 Only rely on the Cerbo's limit after the hand-back test below. The project README explains the settings.</div>
 
@@ -283,7 +286,7 @@ Only rely on the Cerbo's limit after the hand-back test below. The project READM
 
 <h3>Test the hand-back before relying on Off, Buck or Boost</h3>
 <p>The Safe Test Plan (<code>docs/safe-test-plan.pdf</code>) has the full careful version. In short: it isn't known yet whether the D1 goes back to
-its own logic when the Cerbo stops sending commands, or keeps following the last command. Do this test once, with the 48 V side between 41 and 58 V, and with <code>automatic = hands_off</code> set (option 1, then 4), so that choosing Automatic stops the commands. Set it back to <code>limited</code> afterwards:</p>
+its own logic when the Cerbo stops sending commands, or keeps following the last command. Do this test once, with the 48 V side between 41 and 58 V, and with <code>automatic = hands_off</code> set (option 1, then 4), so that choosing Automatic stops the commands. Set it back to <code>surplus</code> afterwards:</p>
 <div class="step"><div class="id">T1</div><div>Choose <b>Buck</b>. Status should change to <b>Buck 48V to 12V</b>.</div></div>
 <div class="step"><div class="id">T2</div><div>Choose <b>Automatic</b>. Within a few seconds Status should show what the D1 does on its own: <b>Autonomous</b>, <b>Standby</b> (12 V side 12.5–13.5 V), <b>Buck</b> (below 12.5 V) or <b>Boost</b> (13.5–16 V).</div></div>
 <div class="step"><div class="id">T3</div><div>Choose <b>Buck</b> again, then unplug the CAN cable at the Cerbo. With a meter on the D1's 12 V terminals, watch whether the D1 keeps regulating to 13.5 V, stops, or goes back to its own logic (about 13.4 V). Plug the cable back in.</div></div>
@@ -303,14 +306,14 @@ If so, switch KL15 off and on to restart it. If KL15 is joined to KL30, as on th
   <tr><td>Status shows Standby in Automatic</td><td>Normal when the 12 V side is between 12.5 and 13.5 V: the D1 has nothing to do.</td></tr>
   <tr><td>Buck doesn't start</td><td>The D1 only bucks with the 48 V side between 41 and 58 V (D1 manual), even when the Cerbo asks.</td></tr>
   <tr><td>Status shows No communication</td><td>The Cerbo can't hear the D1. Check KL30/KL15, the cable and the termination.</td></tr>
- <tr><td>The log says "CAN send failed"</td><td>Only happens when the Cerbo is sending commands (Automatic with limits, Off, Buck or Boost). Nothing on the bus is acknowledging: same checks as above. The speed is the usual cause.</td></tr>
+ <tr><td>The log says "CAN send failed"</td><td>Only happens when the Cerbo is sending commands (Automatic surplus or limited, Off, Buck or Boost). Nothing on the bus is acknowledging: same checks as above. The speed is the usual cause.</td></tr>
   <tr><td>A number won't go higher or lower</td><td>It has reached a limit from config.ini. To change the limit: option 1, edit, save, then option 4.</td></tr>
   <tr><td>VRM shows the cards but won't accept changes</td><td>Set VRM Portal access level to Full (step 3e). The Cerbo must be online.</tr>
   <tr><td>The "DC system" figure on the Cerbo looks wrong</td><td>The Cerbo counts the D1 as a DC-DC charger. Set <code>service_class = nomadicdcdc</code> in config.ini (option 1, then 4). The D1 leaves the Devices list, but the cards, VRM and web page keep working.</td></tr>
 </table>
 <p><b>To change settings later,</b> open Cerbo Setup, choose 1 to edit config.ini, save, then choose 4. The driver restarts with the new settings.
 Values you change on the screen, in VRM or on the web page are remembered automatically. <b>To remove it,</b> choose 8 and type YES. The D1 carries on in its own automatic mode.</p>
-<div class="panel amber">Before you rely on the Cerbo's limits, do the hand-back test in Step 6. While it's in control (Automatic with limits, Buck, Boost or Off) the Cerbo sends a command every 10 ms.
+<div class="panel amber">Before you rely on the Cerbo's limits, do the hand-back test in Step 6. While it's in control (Automatic surplus or limited, Buck, Boost or Off) the Cerbo sends a command every 10 ms.
 If the Cerbo restarts or the cable comes loose, those commands stop, and it isn't yet known whether the D1 then goes back to its own logic.</div>
 <h3>Points to confirm with Nomadic</h3>
 <ul><li>What the D1 does when CAN commands stop: does it go back to its own logic, and after how long? (Your hand-back test will show this too)</li>
