@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nomadic D1 DC-DC Converter on your Victron Cerbo GX - Installation Guide</title>
+<link rel="stylesheet" href="print.css">
+</head>
+<body>
+
+<!-- ======================================================================= cover -->
+<div class="kicker">Installation guide · control edition v1.3</div>
+<h1>Nomadic D1 DC-DC converter<br>on your Victron Cerbo GX</h1>
+<div class="rule"></div>
+<p>Make the cable, set up the Cerbo, and install the driver. When you're done, the D1's readings and controls appear on
+the Cerbo screen, in the VRM app and on a web page.</p>
+<div class="panel amber"><b>This is the control edition, for advanced users.</b> It can command the D1. If you only want to see
+what the D1 is doing, use the monitor-only edition instead (<code>github.com/CKOCI13/cerbo-nomadic-d1-monitor</code>), which never sends the D1 anything.</div>
+
+<img src="../images/cerbo-readings.png" style="width:64%">
+<p class="caption">What you'll see on the Cerbo screen when you're done (drawn from Victron's own screen design, so the real screen may differ slightly).</p>
+
+<div class="cols">
+  <div class="panel green"><h3>You'll be able to</h3><ul>
+    <li>See LV/HV voltage and current, temperature (°F or °C, as set on the Cerbo), status and alarms</li>
+    <li>Run the D1 in Automatic within your current limits, or choose Off, Buck (48 V to 12 V) or Boost (12 V to 48 V) by hand</li>
+    <li>Change the voltage targets and current limits</li></ul></div>
+  <div class="panel blue"><h3>Good to know</h3><ul>
+    <li>It takes about 1 hour, including making the cable</li>
+    <li>In Automatic (the default) the Cerbo makes the D1's own buck / boost / standby choices and keeps it within your current limits. Nobody has to choose Buck or Boost</li>
+    <li>You don't need to type any commands. The <b>Cerbo Setup</b> helper does it for you</li></ul></div>
+</div>
+
+<div class="strip">
+  <div><b>STEP 1</b>Get what you need</div><div><b>STEP 2</b>Make the cable</div><div><b>STEP 3</b>Set up the Cerbo</div>
+  <div><b>STEP 4</b>Connect everything</div><div><b>STEP 5</b>Install the driver</div><div><b>STEP 6</b>Use it</div>
+</div>
+
+<!-- ======================================================================= 1 -->
+<h2 class="page"><span class="num">1</span>Get what you need</h2>
+<p>Gather everything before you start.</p>
+<div class="cols">
+  <div>
+    <h3>For the cable</h3>
+    <ul>
+      <li>A standard Ethernet patch cable (Cat5e or Cat6), long enough to reach from the Cerbo to the D1</li>
+      <li>Two <b>3-way lever wire connectors</b>, for example WAGO 221-413. They take 24–12 AWG wire: solid-core
+        Cat5e/Cat6 (about 24 AWG) fits; very thin stranded patch-cable wire may not clamp well, so use solid-core
+        cable, or put a small ferrule on each end</li>
+      <li>Wire cutters and a wire stripper</li>
+      <li>Heat-shrink tubing or electrical tape</li>
+      <li>A multimeter with a continuity (beep) setting and an Ohms setting</li>
+      <li>A VE.Can terminator: the small RJ45 plug that came in the Cerbo box</li>
+      <li>A <b>120 Ω resistor</b>, ¼ W metal film (1 %), for the D1 end. Measure it before use: 115–125 Ω</li>
+      <li>Only if the D1 isn't wired yet: wire, a 3 A fuse for its KL30 wire and a 1 A fuse for its KL15 wire (step 2f)</li>
+    </ul>
+  </div>
+  <div>
+    <h3>For the software</h3>
+    <ul>
+      <li>A Windows PC on the same network (Wi-Fi or Ethernet) as the Cerbo</li>
+      <li>The project folder downloaded from GitHub, which contains <b>Cerbo Setup.bat</b> and the
+        <b>dbus-nomadic-dcdc</b> folder</li>
+      <li>The Cerbo running Venus OS <b>v3.80 or newer</b>. Step 3 shows you how to check</li>
+    </ul>
+    <div class="panel red"><h3>Safety</h3>
+      Before you work on the D1's wiring, switch off its 12 V supply (KL30/KL15) and follow the D1 manual. The CAN
+      cable only carries data, but it ends next to the D1's 48 V and 12 V power terminals.</div>
+  </div>
+</div>
+
+<!-- ======================================================================= 2 -->
+<h2 class="page"><span class="num">2</span>Make the cable</h2>
+<p>The Cerbo uses <b>RJ45 sockets</b>, the same plug as network cables. Take a ready-made network cable, keep the plug
+on one end for the Cerbo, and cut off the other end. You only need <b>2 of its 8 wires</b>: the brown pair. The D1 already
+has labelled wires coming out of its signal plug (CAN_H, CAN_L, and two voltage wires called KL15 and KL30).
+You join the network cable to its CAN_H and CAN_L wires with <b>two lever wire connectors</b>. The <b>120 Ω resistor</b> goes
+between the two connectors. <b>No ground wire</b> is needed.</p>
+<h3>The whole connection</h3>
+<img src="../images/wiring-connection.png" style="width:96%">
+<p class="caption">Blue: the network cable you make. The two lever connectors join it to the D1's CAN_H and CAN_L wires, with
+the required 120 Ω resistor between them. Red: the D1's own 12 V wires (KL30 and KL15). If your D1 already works today, they're already in place.</p>
+<h3>The two lever connectors</h3>
+<img src="../images/wiring-wago.png" style="width:80%">
+<p class="caption">Each connector joins three things: one D1 wire, one network-cable wire and one leg of the resistor.
+The resistor bridges the two connectors, so it sits across CAN_H and CAN_L at the D1.</p>
+<h3 class="page">Which wire goes where</h3>
+<img src="../images/wiring-pins.png" style="width:96%">
+<p class="caption">Pins 7 and 8 are the <b>brown pair</b> (twisted together), which suits CAN well. Everything else, including
+white/green (pin 3), is not used.</p>
+
+<img src="../images/wiring-connectors.png" style="width:86%">
+<table>
+  <tr><th>Wire</th><th>RJ45 pin (Cerbo)</th><th>Goes to</th></tr>
+  <tr><td>white/brown</td><td>7</td><td><b>Lever connector A</b>, with the D1's wire labelled <b>CAN_H</b></td></tr>
+  <tr><td>brown</td><td>8</td><td><b>Lever connector B</b>, with the D1's wire labelled <b>CAN_L</b></td></tr>
+  <tr><td>120 Ω resistor</td><td>–</td><td>One leg in connector A, the other in connector B</td></tr>
+  <tr><td colspan="2">The other 6 wires (pins 1–6, including white/green)</td><td>Not used. Cut them short and insulate each one. No ground wire</td></tr>
+</table>
+<p class="caption" style="text-align:left">Sources: Victron's <i>VE.Can to CAN-bus BMS cables manual</i> (Cerbo side: pin 7 CAN-H,
+pin 8 CAN-L) and the <i>D1 Bidirectional DC-DC Converter Manual</i>, Rev D.</p>
+
+<h3>Make it</h3>
+<div class="step"><div class="id">2a</div><div><b>Cut off one plug.</b> Keep the other plug for the Cerbo. Strip about 5 cm (2 in) of the grey outer jacket.</div></div>
+<div class="step"><div class="id">2b</div><div><b>Check the wires with a multimeter</b> on the continuity (beep) setting. Touch one probe to a gold contact on the plug and the other to a wire:
+  <ul><li>Pin 7 should beep with <b>white/brown</b></li><li>Pin 8 should beep with <b>brown</b></li></ul></div></div>
+<div class="step"><div class="id">2c</div><div><b>Insulate the 6 wires you don't need</b>, including white/green. Cut them short and cover <b>each one</b> separately with heat-shrink or tape, so none can touch anything.</div></div>
+<div class="step"><div class="id">2d</div><div><b>Join the wires with the two lever connectors</b>, with the D1 switched off.
+  Strip each wire <b>11 mm</b> (the strip gauge on the connector's side), lift the lever, push the wire fully in, and close the lever.
+  <ul><li><b>Connector A (CAN-H):</b> the D1's wire labelled <b>CAN_H</b>, the <b>white/brown</b> wire, and one leg of the resistor</li>
+  <li><b>Connector B (CAN-L):</b> the D1's wire labelled <b>CAN_L</b>, the <b>brown</b> wire, and the other leg of the resistor</li></ul>
+  Slide heat-shrink over both resistor legs so they can't touch each other or anything metal. Keep the brown pair twisted up to a few
+  centimetres from the connectors. Tie the connectors and cable to something solid, or put them in a small box, so road vibration can't pull on them.</div></div>
+<div class="step"><div class="id">2e</div><div><b>No ground wire.</b> CAN works on the difference between CAN_H and CAN_L. The Cerbo and the D1 already share
+  the van's negative through their power wiring, so a separate CAN ground isn't needed. Leaving it off also avoids a thin wire running in
+  parallel with the main negative cables (the Cerbo's VE.Can 2 port is not isolated). Once everything runs, step 5c includes a quick
+  check of the ground difference.</div></div>
+<div class="panel red" style="margin:8pt 0">Never connect any of the network-cable wires to the D1's HV+ or LV+ terminals. They only join the D1's labelled CAN_H and CAN_L wires.</div>
+<div class="step"><div class="id">2f</div><div><b>Check the D1's two voltage wires (KL30 and KL15).</b> The D1 needs both to work at all, and without them it's also
+  silent on CAN. If your D1 already works today, they're already in place: just check them. On the Grand Design LVT1 both
+  are joined to one always-on, fused 12 V wire, which keeps the D1 always enabled.
+  <table><tr><th>Wire</th><th>Connect to</th></tr>
+  <tr><td>KL30</td><td>A permanent 12 V supply (9–16 V, up to 2 A) through a 3 A fuse close to the 12 V source</td></tr>
+  <tr><td>KL15</td><td>A 12 V "enable" signal (8 V or more = on). Link it to KL30 to keep the D1 always enabled, or wire it through a switch, ignition or relay. The manual (Rev D) fuses it at 1 A when it has its own wire</td></tr></table></div></div>
+<div class="step"><div class="id">2g</div><div><b>Check the resistor.</b> With the RJ45 plug not yet in the Cerbo, measure between pins 7 and 8 of the
+  RJ45 plug (or the white/brown and brown wires). It should read about <b>120 Ω</b>. If it reads open, a wire isn't fully in its lever connector.</div></div>
+<div class="step"><div class="id">2h</div><div><b>Final check:</b> plug the RJ45 into the Cerbo port you'll use, with the VE.Can terminator in that port's other socket. With everything switched off, measure between white/brown and brown again:
+  <table><tr><th>You measure</th><th>Meaning</th></tr>
+  <tr><td>About 60 Ω</td><td>Correct: both ends are terminated</td></tr>
+  <tr><td>About 120 Ω</td><td>The VE.Can terminator isn't in the Cerbo port's other socket, or the cable is in a different port</td></tr>
+  <tr><td>Very high or "OL"</td><td>The resistor at the D1 isn't connected, or a wire isn't fully in its lever connector. Re-check steps 2d and 2g</td></tr></table></div></div>
+
+<!-- ======================================================================= 3 + 4 -->
+<h2 class="page"><span class="num">3</span>Set up the Cerbo</h2>
+<p>Do this on the Cerbo's touchscreen, or remotely with Remote Console in VRM. Every item below is found from the Settings menu.</p>
+<div class="step"><div class="id">3a</div><div><b>Check the firmware version.</b> Go to <b>Settings › General › Firmware</b>. It needs to be <b>v3.80 or newer</b>. If it's older, use <b>Online updates</b> on the same page to update first.<br>Then go to <b>Settings › General › Modification checks</b> and make sure <b>modifications are enabled</b> (that's the default). If they are off, Venus OS switches off the start-up script and the driver disappears after the next restart.</div></div>
+<div class="step"><div class="id">3b</div><div><b>Write down the Cerbo's IP address.</b> Go to <b>Settings › Connectivity › Ethernet</b> (or Wi-Fi) and read the IP address.<br>IP address: <span class="write"></span></div></div>
+<div class="step"><div class="id">3c</div><div><b>Choose the CAN port and speed.</b> Use the Cerbo's second CAN port, with nothing else plugged into it. The labels next to the ports tell you which Cerbo you have:
+  <ul><li><b>Cerbo GX MK2</b> (ports labeled <b>VE.Can 1</b> and <b>VE.Can 2</b>): go to <b>Settings › Connectivity › VE.Can port 2</b> (some firmware still calls it <b>BMS-Can port</b>) and set <b>CAN-bus profile</b> to <b>VE.Can (250 kbit/s)</b>. That is the default. The D1 talks at either 250 or 500 kbit/s, so start with 250. Step 5c tells you if the D1 is talking at the other speed. If it is, change the profile to <b>CAN-bus BMS LV (500 kbit/s)</b>. Older firmware calls it <b>CAN-bus BMS (500 kbit/s)</b>.<br><small>Victron's own messages use a different kind of CAN address from the D1's, so they don't get in each other's way. Other guides may mention a profile called <i>Up, but no services</i>. The Cerbo screen no longer offers it, and you don't need it.</small></li>
+  <li><b>Original Cerbo GX</b> (second port labeled <b>BMS-Can</b>): go to <b>Settings › Connectivity › BMS-Can port</b>. This port only runs at 500 kbit/s, so leave it on <b>CAN-bus BMS (500 kbit/s)</b>. It works only if the D1 talks at 500 kbit/s. If step 5c reports bus errors on it, the D1 is at 250 kbit/s: use the VE.Can port (if nothing else is on it) with <b>VE.Can (250 kbit/s)</b> instead.</li></ul></div></div>
+<div class="step"><div class="id">3d</div><div><b>Let your PC connect to the Cerbo</b> (this switches on SSH):
+  <ol><li>Go to <b>Settings › General › Access &amp; Security › Access level</b> and choose <b>User &amp; Installer</b>. The password is <code>ZZZ</code>.</li>
+  <li>Still on the Access &amp; Security page, drag the list down with your finger and hold it for about 5 seconds (on Remote Console with a keyboard: hold the right-arrow key). The access level changes to <b>Superuser</b>.</li>
+  <li>Tap <b>Root password</b> and choose a password (at least 8 characters).<br>Root password: <span class="write"></span></li>
+  <li>Switch <b>Enable SSH on LAN</b> to on.</li></ol></div></div>
+<div class="step"><div class="id">3e</div><div><b>Optional, to change settings from VRM:</b> go to <b>Settings › VRM › VRM Portal access level</b> and set it to <b>Full</b>.</div></div>
+
+<h2><span class="num">4</span>Connect everything</h2>
+<div class="step"><div class="id">4a</div><div>Plug the cable's RJ45 plug into the CAN port you chose in 3c, with the VE.Can terminator in the port's other socket (as in step 2h).</div></div>
+<div class="step"><div class="id">4b</div><div>Plug the D1's signal plug back in and switch its 12 V supply (KL30/KL15) back on.</div></div>
+<div class="panel green" style="margin-top:8pt">Nothing changes for the D1 yet. The Cerbo only listens until you finish Step 5. After installing, it starts in <b>Automatic with limits</b>: it makes the D1's own buck / boost / standby choices and sends your current limits. To install it so that it only watches, set <code>automatic = hands_off</code> in step 5d (the Safe Test Plan does this for its first stages).</div>
+
+<!-- ======================================================================= 5 -->
+<h2 class="page"><span class="num">5</span>Install the driver with Cerbo Setup</h2>
+<div class="step"><div class="id">5a</div><div><b>Open the helper.</b> In the project folder, double-click <code>Cerbo Setup.bat</code>. If Windows shows "Windows protected your PC", click <b>More info</b> and then <b>Run anyway</b>.</div></div>
+<div class="step"><div class="id">5b</div><div><b>Type the Cerbo's IP address</b> from step 3b and press <b>Enter</b>. The helper remembers it for next time, and then shows its menu:</div></div>
+<pre>  ===========================================================
+    Nomadic DC-DC converter  -  Cerbo GX setup
+    Cerbo address: 192.168.1.50
+  ===========================================================
+
+    1  Edit the settings (config.ini)
+    2  Find which Cerbo port the converter is on    (listen only)
+    3  Watch live readings from the converter       (listen only)
+    4  Install or update the driver on the Cerbo
+    5  Show the driver log
+
+    U  Make a USB-stick installer (no network needed)
+
+    9  Try it with a pretend converter (simulation - nothing is sent)
+
+    6  Change the Cerbo address
+    7  Fix "REMOTE HOST IDENTIFICATION HAS CHANGED"
+    8  Uninstall the driver from the Cerbo
+    0  Exit
+
+  Type a number and press Enter: _</pre>
+<div class="panel blue"><b>Want to see it first?</b> Option <b>9</b> runs everything with a pretend D1 and sends nothing on CAN (see the Safe Test Plan, <code>docs/safe-test-plan.pdf</code>).</div>
+<div class="panel amber" style="margin-top:6pt"><b>The password prompt.</b> Every option that talks to the Cerbo asks for the root password from step 3d.
+  <b>Nothing appears on screen while you type it.</b> That's normal: type it and press Enter.</div>
+<div class="step"><div class="id">5c</div><div><b>Type <code>2</code>: find the converter.</b> The helper copies the driver to the Cerbo and listens on every CAN port for 3 seconds. You should see something like this:</div></div>
+<pre>Venus OS v3.80 OK
+Listening 3 s on each CAN port (nothing is transmitted)...
+  can0    250 kbit/s  error-active  nothing from the converter
+  can1    250 kbit/s  error-active  <span class="ok">CONVERTER FOUND (391 frames)</span>
+<span class="ok">The converter is on can1. config.ini has interface = auto, so the driver finds it there by itself. Good.</span></pre>
+<p>Port names differ between Cerbo models (<code>can1</code>, or <code>vecan1</code> on the MK2). That's fine: with <code>interface = auto</code> the driver uses whichever port the D1 is on. If the D1 is set to the other speed, you'll see bus errors instead:</p>
+<pre>  can1    250 kbit/s  error-passive nothing decoded, but 288 bus errors: talking at a different speed?
+Something is talking on can1 at a different speed. On the Cerbo, set that port's CAN-bus
+profile to "CAN-bus BMS LV (500 kbit/s)" and run this again.</pre>
+<p>Do what it says (step 3c), then type <code>2</code> again. If nothing is heard at all, see Troubleshooting, and check the KL30/KL15 supply first.</p>
+<div class="panel blue" style="margin:6pt 0"><b>Ground check (no CAN ground wire).</b> Later, with the D1 working hard, measure between the Cerbo's negative terminal and the D1's GND terminal. A few tenths of a volt is normal. More than about 1 V points to a poor negative connection: fix that first. If the Cerbo ever can't hear the D1 although the wiring and the 60 Ω check are right, try a wire from RJ45 pin 3 (white/green) to the D1's GND as a test.</div>
+<div class="step"><div class="id">5d</div><div><b>Type <code>1</code>: edit the settings.</b> Notepad opens <code>config.ini</code>. Check these lines, then press Ctrl+S to save and close Notepad:
+  <table><tr><th>Line</th><th>What to put</th></tr>
+  <tr><td><code>interface = auto</code></td><td>Leave as auto: the driver finds the D1's CAN port by itself</td></tr>
+  <tr><td><code>startup = auto</code></td><td>Leave as auto: after every Cerbo restart it's in Automatic</td></tr>
+  <tr><td><code>automatic = limited</code></td><td>Leave as limited: in Automatic the Cerbo makes the D1's own buck / boost choices and keeps it within your current limits. (<code>hands_off</code>: Automatic sends nothing)</td></tr>
+  <tr><td><code>boost_voltage = 55.2</code></td><td>The 48 V target used when you choose Boost. Set it to your 48 V battery's charge voltage</td></tr>
+  <tr><td><code>buck_voltage = 13.5</code></td><td>The 12 V target used when you choose Buck. 13.5 V charges the chassis batteries properly (it's also the D1's maximum)</td></tr>
+  <tr><td><code>buck_current_limit</code>, <code>boost_current_limit</code></td><td>The output current used for Buck (D1 max 178 A) and Boost (D1 max 57 A). Keep them within your wiring and fuses. <b>Boost is counted on the 48 V side.</b> The 12 V cable then carries up to about 5 times as many amps. For example, 30 A of boost can mean about 154 A on the 12 V cable. See <i>Limiting current</i> in README.md. The maximums are preset for a stock LVT1 (2 AWG, 150 A fuse): 120 A buck, 23 A boost</td></tr>
+  <tr><td><code>..._min</code> / <code>..._max</code> lines</td><td>Safety limits. They're preset to the D1 manual's ranges; tighten them if your batteries, cables or fuses need it</td></tr>
+  <tr><td><code>custom_name = DC-DC D1</code></td><td>The name shown on the Cerbo and in VRM</td></tr>
+  <tr><td><code>password =</code></td><td>Optional: a password to unlock the web page's buttons (without one the page is view-only)</td></tr></table>Nobody can set a value outside the limits, whether from the Cerbo screen, VRM or the web page.</div></div>
+<div class="step"><div class="id">5e</div><div><b>Type <code>3</code>: watch the live readings</b> (optional, but a good check). The voltages should match what a meter shows on the D1's terminals. To stop, press Ctrl+C, then type N and press Enter.</div></div>
+<pre>--- can1 10:42:07  ONLINE  0x066=20/s 0x088=100/s 0x520=10/s
+LV  13.4 V  +22 A | HV  51.2 V   +6 A | 35 C
+Mode: Autonomous (default set-point) | Precharge not in process
+Alarms: none
+Software 1.2.3  Hardware 5</pre>
+<div class="step"><div class="id">5f</div><div><b>Type <code>4</code>: install.</b> After about 10 seconds you should see:</div></div>
+<pre>/service/dbus-nomadic-dcdc: up (pid 1834) 6 seconds
+... INFO: Nomadic DC-DC driver 1.7.0 starting on auto
+... INFO: Converter online on can1</pre>
+<p><b>Done!</b> It now starts by itself after every reboot and firmware update, in Automatic with limits.</p>
+<h3>No network to the Cerbo? Install from a USB stick instead</h3>
+<p>Venus OS can install add-ons from a USB stick or microSD card by itself, with no SSH or password. Do this instead of 5c–5f:</p>
+<div class="step"><div class="id">U1</div><div><b>Get the file.</b> Download <code>venus-data-nomadic-d1.tar.gz</code> from the latest release (<a href="https://github.com/CKOCI13/cerbo-nomadic-d1/releases/latest">https://github.com/CKOCI13/cerbo-nomadic-d1/releases/latest</a>). It has the standard settings, with <code>interface = auto</code>, so there's nothing to edit. To change settings first, edit config.ini (Cerbo Setup option <code>1</code>) and type <code>U</code> to make your own copy of the file. On a Mac, download it with Chrome or Firefox: Safari can unpack it into a <code>.tar</code> file, which the Cerbo ignores.</div></div>
+<div class="step"><div class="id">U2</div><div>Copy it to the <b>top folder</b> of a USB stick or SD card (FAT32), not inside another folder. Put only <b>one</b> <code>venus-data</code> file on the stick. If your browser saved it as <code>venus-data-nomadic-d1 (1).tar.gz</code>, rename it back to <code>venus-data-nomadic-d1.tar.gz</code>: the Cerbo skips names with spaces.</div></div>
+<div class="step"><div class="id">U3</div><div>Put the stick in the Cerbo and restart it (<b>Settings › General › Reboot</b>, or switch it off and on).
+  The Cerbo unpacks the file and installs the driver while it starts, in Automatic.</div></div>
+<div class="step"><div class="id">U4</div><div><b>Wait about 2 minutes, then take the stick out.</b> The Cerbo renames the file on the stick to <code>...tar.gz.installed</code>, so it never installs twice.
+  Then open the switch pane: the DC-DC D1 cards should be there.</div></div>
+<div class="panel amber">Without SSH you can't run "find the converter" (5c). If the Status card says <b>No communication</b>,
+  check the CAN port you chose in 3c, its speed (250 / 500 kbit/s) and the wiring, and restart the Cerbo. To install again, use a fresh file (U1).</div>
+
+
+<!-- ======================================================================= 6 -->
+<h2 class="page"><span class="num">6</span>Use it</h2>
+<h3>On the Cerbo screen (and Remote Console)</h3>
+<p>Tap the <b>switches icon</b> at the top left of the screen. Two cards appear. Swipe left to see the second one.</p>
+<img src="../images/cerbo-readings.png" style="width:66%">
+<p class="caption"><b>DC-DC D1</b>: live readings, the alarm and status, and the Direction dropdown.</p>
+<img src="../images/cerbo-settings.png" style="width:66%">
+<p class="caption"><b>DC-DC D1 settings</b>: tap − / + to change a value. It's used whenever the Cerbo is in control (Automatic with limits, Buck or Boost).</p>
+
+<h3>Direction: who's in charge</h3>
+<table>
+  <tr><th style="width:24%">Choice</th><th>What happens</th></tr>
+  <tr><td><b>Automatic</b> (default)</td><td>The Cerbo makes the same choice the D1 would make by itself, and sends your current limits with it. It bucks (charges the 12 V side from 48 V, to about 13.4 V) when the 12 V side drops below 12.5 V, as long as the 48 V side is 41–58 V. It boosts (pushes 12 V energy up to 48 V) when the 12 V side is 13.5–16 V, until it falls below 12.3 V. Between 12.5 and 13.5 V it waits in Standby. Each change waits 2 seconds, and boost pauses for a minute after the 12 V side sags. The web page shows what it chose and why. (With <code>automatic = hands_off</code> the Cerbo sends nothing and the D1 decides alone, at its factory limits.)</td></tr>
+  <tr><td><b>Buck 48V to 12V</b></td><td>The Cerbo makes the D1 charge the 12 V side, at <b>Buck voltage</b> (13.5 V) and up to <b>Buck current limit</b>. In Automatic the Cerbo uses about 13.4 V, the D1's own buck target.</td></tr>
+  <tr><td><b>Boost 12V to 48V</b></td><td>The Cerbo makes the D1 push energy to the 48 V side, at <b>Boost voltage</b> and up to <b>Boost current limit</b>.</td></tr>
+  <tr><td><b>Off</b></td><td>The Cerbo tells the D1 not to convert.</td></tr>
+</table>
+<p>Changing between Buck and Boost always passes through Off for 1 second. Choosing Automatic again lets the Cerbo choose by itself again.
+The <b>Alarm</b> tile shows the most serious active alarm (red Fault label on a fault or a temperature alarm), and <b>Status</b> shows what the D1 reports it's doing,
+or <b>No communication</b>. The precharge controls are hidden because the D1 manual doesn't use precharge. To show them, or to rename or
+hide any item, go to <b>Settings › Devices › DC-DC D1</b>.</p>
+
+<h3>The D1's temperature</h3>
+<p>The temperature is the D1's <b>internal power board</b>, the same sensor it uses to protect itself. It runs well above the air around it: a D1 read about 180 °F while boosting about 1.7 kW, which is normal.
+Besides the switch-pane card and the web page, the D1 is listed as a <b>temperature sensor</b> named DC-DC D1: a gauge on <b>Levels › Environment</b> (32–212 °F; its type is <b>Water heater</b>, the only type whose scale covers a working converter),
+a choice for the Brief page's centre circle (Settings › General › Display &amp; Appearance › Brief page › Center details), and an input for a Cerbo relay set to the <b>Temperature</b> function.</p>
+<table>
+  <tr><th>Board temperature</th><th>D1 (D1 manual Rev D, IV.B)</th><th>Cerbo</th></tr>
+  <tr><td>up to 212 °F (100 °C)</td><td>Full output</td><td>OK</td></tr>
+  <tr><td>212–221 °F (100–105 °C)</td><td>Full output</td><td><b>Warning</b>: Alarm card "Temperature high", web page</td></tr>
+  <tr><td>221–248 °F (105–120 °C)</td><td>Cuts its current back, from 100 % to 0 %; status "Derating (hot)"</td><td><b>Alarm</b>: red Alarm card, web page</td></tr>
+  <tr><td>above 248 °F (120 °C)</td><td>Stops and reports a fault</td><td>The D1's own fault on the Alarm card</td></tr>
+</table>
+<p>The levels are in the <code>[temperature]</code> part of config.ini, in °C. Each clears 5 °F (3 °C) below where it came on. They only change what is shown, never what is sent to the D1.</p>
+
+<div class="panel red"><b>Limiting current to protect fuses and cables.</b> The Cerbo's current limits (in Automatic, Buck or Boost) keep the D1 below what a
+fuse or cable can take, but only while the Cerbo keeps sending its command every 10 ms. The commands stop while the Cerbo restarts or updates, if the
+driver stops, or if the CAN cable comes loose. Nobody knows yet what the D1 does then. It may go back to full current (up to 178 A into the 12 V side).
+So: never fit a bigger fuse than the cable is rated for. Size the fuses and cables for the D1's maximum, or ask Nomadic to lower its own limit.
+Only rely on the Cerbo's limit after the hand-back test below. The project README explains the settings.</div>
+
+<div class="cols page">
+  <div>
+    <h3>In the VRM app and portal</h3>
+    <p>The same cards appear in the <b>Switches</b> widget in the VRM app, and in the <b>Switches</b> panel on the VRM portal dashboard.
+    The Cerbo must be online with VRM. To change values from VRM, do step 3e (VRM Portal access level: Full).</p>
+    <p class="caption" style="text-align:left">The picture is an illustration. VRM draws its own version of these cards, so the layout may differ a little.</p>
+    <h3>On a web page</h3>
+    <p>On any phone, tablet or computer on the same network, open:</p>
+    <p style="font-size:13pt"><b>http://&lt;Cerbo IP&gt;:8088</b></p>
+    <p>This page shows everything, including the raw status bits and the exact command being sent. Without a password
+    it is <b>view-only</b>: nothing can be changed from it. To use its buttons, set a password (<code>password =</code> in step 5d).</p>
+  </div>
+  <div><img src="../images/vrm-app.png" style="width:40%"><p class="caption">VRM app, Switches widget (illustration)</p></div>
+</div>
+<img src="../images/web-page.png" style="width:44%">
+<p class="caption">The web page.</p>
+
+<h3>Test the hand-back before relying on Off, Buck or Boost</h3>
+<p>The Safe Test Plan (<code>docs/safe-test-plan.pdf</code>) has the full careful version. In short: it isn't known yet whether the D1 goes back to
+its own logic when the Cerbo stops sending commands, or keeps following the last command. Do this test once, with the 48 V side between 41 and 58 V, and with <code>automatic = hands_off</code> set (option 1, then 4), so that choosing Automatic stops the commands. Set it back to <code>limited</code> afterwards:</p>
+<div class="step"><div class="id">T1</div><div>Choose <b>Buck</b>. Status should change to <b>Buck 48V to 12V</b>.</div></div>
+<div class="step"><div class="id">T2</div><div>Choose <b>Automatic</b>. Within a few seconds Status should show what the D1 does on its own: <b>Autonomous</b>, <b>Standby</b> (12 V side 12.5–13.5 V), <b>Buck</b> (below 12.5 V) or <b>Boost</b> (13.5–16 V).</div></div>
+<div class="step"><div class="id">T3</div><div>Choose <b>Buck</b> again, then unplug the CAN cable at the Cerbo. With a meter on the D1's 12 V terminals, watch whether the D1 keeps regulating to 13.5 V, stops, or goes back to its own logic (about 13.4 V). Plug the cable back in.</div></div>
+<div class="panel amber">The D1 might seem stuck on the last command. For example, it stays in Standby in Automatic while the 12 V side is below 12.5 V.
+If so, switch KL15 off and on to restart it. If KL15 is joined to KL30, as on the LVT1, pull that wire's fuse for a few seconds. Then tell Nomadic what you saw. Until you know how it behaves, don't count on the Cerbo's limits while it restarts or updates.</div>
+
+<h2><span class="num">?</span>Troubleshooting</h2>
+<table>
+  <tr><th style="width:36%">What you see</th><th>What to do</th></tr>
+  <tr><td>Option 2: "not heard on any port"</td><td>Check, in this order:<ol style="margin:4pt 0 0 14pt;padding:0"><li>the D1 has power on its KL30 wire (9–16 V) and its KL15 wire (8 V or more), measured to GND. Without both, its controller is off and silent</li><li>the CAN speed: if it reports bus errors, switch to the other speed (step 3c)</li><li>the wires (2b), and that each lever connector holds the right D1 wire (CAN_H with white/brown, CAN_L with brown)</li><li>the termination reads about 60 Ω (2h)</li><li>the cable is in the Cerbo port you set up</li></ol></td></tr>
+  <tr><td>"ssh" or "tar" is not recognized</td><td>Install the Windows OpenSSH client: Settings › Apps › Optional features › Add a feature › OpenSSH Client.</td></tr>
+  <tr><td>"Connection timed out" or "Connection refused"</td><td>Check the IP address (menu option 6), that the PC and Cerbo are on the same network, and that Enable SSH on LAN is on (step 3d).</td></tr>
+  <tr><td>"Permission denied"</td><td>Wrong root password. Set it again (step 3d, item 3).</td></tr>
+  <tr><td>"REMOTE HOST IDENTIFICATION HAS CHANGED"</td><td>This happens after the Cerbo is reset or replaced. Use menu option 7, then try again.</td></tr>
+  <tr><td>Option 2: Venus OS version warning</td><td>Update the Cerbo (step 3a). Older firmware can't show the cards.</td></tr>
+  <tr><td>Nothing appears in the switch pane</td><td>Check the firmware is v3.80 or newer. Use option 5 (log) and look for "Registered … on D-Bus". Make sure <code>switch_pane = yes</code> in config.ini.</td></tr>
+  <tr><td>Status shows Standby in Automatic</td><td>Normal when the 12 V side is between 12.5 and 13.5 V: the D1 has nothing to do.</td></tr>
+  <tr><td>Buck doesn't start</td><td>The D1 only bucks with the 48 V side between 41 and 58 V (D1 manual), even when the Cerbo asks.</td></tr>
+  <tr><td>Status shows No communication</td><td>The Cerbo can't hear the D1. Check KL30/KL15, the cable and the termination.</td></tr>
+ <tr><td>The log says "CAN send failed"</td><td>Only happens when the Cerbo is sending commands (Automatic with limits, Off, Buck or Boost). Nothing on the bus is acknowledging: same checks as above. The speed is the usual cause.</td></tr>
+  <tr><td>A number won't go higher or lower</td><td>It has reached a limit from config.ini. To change the limit: option 1, edit, save, then option 4.</td></tr>
+  <tr><td>VRM shows the cards but won't accept changes</td><td>Set VRM Portal access level to Full (step 3e). The Cerbo must be online.</tr>
+  <tr><td>The "DC system" figure on the Cerbo looks wrong</td><td>The Cerbo counts the D1 as a DC-DC charger. Set <code>service_class = nomadicdcdc</code> in config.ini (option 1, then 4). The D1 leaves the Devices list, but the cards, VRM and web page keep working.</td></tr>
+</table>
+<p><b>To change settings later,</b> open Cerbo Setup, choose 1 to edit config.ini, save, then choose 4. The driver restarts with the new settings.
+Values you change on the screen, in VRM or on the web page are remembered automatically. <b>To remove it,</b> choose 8 and type YES. The D1 carries on in its own automatic mode.</p>
+<div class="panel amber">Before you rely on the Cerbo's limits, do the hand-back test in Step 6. While it's in control (Automatic with limits, Buck, Boost or Off) the Cerbo sends a command every 10 ms.
+If the Cerbo restarts or the cable comes loose, those commands stop, and it isn't yet known whether the D1 then goes back to its own logic.</div>
+<h3>Points to confirm with Nomadic</h3>
+<ul><li>What the D1 does when CAN commands stop: does it go back to its own logic, and after how long? (Your hand-back test will show this too)</li>
+<li>Whether it sends its status even when it isn't receiving commands (the driver assumes it does)</li>
+<li>Reprogramming the factory limits and buck target to suit your wiring, so they also hold while the Cerbo restarts</li>
+<li>Which direction counts as positive current in the readings</li></ul>
+
+
+</body>
+</html>
